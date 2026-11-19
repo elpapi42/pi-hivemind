@@ -115,3 +115,79 @@ export const WHOAMI_OUTPUT = parameters(
   },
   ["copyOf", "copyOfWorkstreams"],
 );
+
+const SCHEDULE_ID = string('Schedule id, such as "sch-3".');
+const NOW = string("ISO time now, in UTC.");
+const NEXT = string("ISO time of the next firing, in UTC.");
+
+const SCHEDULE = parameters(
+  {
+    id: SCHEDULE_ID,
+    title: string(),
+    status: { type: "string", enum: ["active", "done", "cancelled"] },
+    instructions: string("The text that is delivered."),
+    cron: string("Present on a schedule that repeats: its cron expression, in UTC."),
+    at: string("Present on a schedule that fires once: its ISO time."),
+    to: integer("The conversation that receives the instructions. Absent when each firing starts a new conversation."),
+    next: string("ISO time of the next firing. Absent once the schedule is done or cancelled."),
+    createdBy: integer("Id of the conversation that created it."),
+    createdAt: TIME,
+    updatedAt: TIME,
+    fired: integer("How many times it delivered its instructions."),
+    last: parameters(
+      {
+        due: string("ISO time it was due."),
+        at: string("ISO time it was delivered."),
+        conversation: integer("The conversation that received the instructions."),
+        error: string("Present when the instructions were not delivered, and says why."),
+      },
+      ["conversation", "error"],
+    ),
+  },
+  ["cron", "at", "to", "next", "last"],
+);
+
+export const CREATE_SCHEDULE_OUTPUT = parameters(
+  {
+    id: string("Id of the new schedule."),
+    next: NEXT,
+    now: NOW,
+    error: ERROR("nothing was created, and `id` and `next` are absent"),
+  },
+  ["id", "next", "error"],
+);
+
+export const LIST_SCHEDULES_OUTPUT = parameters({
+  you: YOU,
+  now: NOW,
+  total: integer("How many schedules are active."),
+  schedules: array(SCHEDULE, "The active schedules, the one that fires next first."),
+});
+
+export const READ_SCHEDULE_OUTPUT = parameters(
+  {
+    you: YOU,
+    now: NOW,
+    schedule: SCHEDULE,
+    error: ERROR("`schedule` is then absent"),
+  },
+  ["schedule", "error"],
+);
+
+export const UPDATE_SCHEDULE_OUTPUT = parameters(
+  {
+    changed: array(string(), 'What was done, such as "changed when it fires".'),
+    next: NEXT,
+    now: NOW,
+    error: ERROR("nothing changed"),
+  },
+  ["next", "error"],
+);
+
+export const CANCEL_SCHEDULE_OUTPUT = parameters(
+  {
+    cancelled: { type: "boolean" },
+    error: ERROR("nothing was cancelled"),
+  },
+  ["error"],
+);

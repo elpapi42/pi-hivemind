@@ -2,9 +2,11 @@ import { defineExtension, section } from "@earendil-works/pi-durable";
 import { fileURLToPath } from "node:url";
 import { loadConfig, resolveConfig, type HivemindConfig } from "./config.ts";
 import { PROMPT } from "./prompts.ts";
+import { ScheduleTimer } from "./timer.ts";
 import { hivemindTools } from "./tools/index.ts";
 
 export { DEFAULT_CONFIG, LIMITS, resolveConfig, type HivemindConfig } from "./config.ts";
+export { ScheduleDoc, type Firing, type Schedule, type ScheduleStatus } from "./schedules.ts";
 export {
   DirectoryDoc,
   IndexDoc,
@@ -17,6 +19,7 @@ export {
   type LogPage,
   type OpenRow,
   type PageRow,
+  type ScheduleRow,
   type Workstream,
 } from "./board.ts";
 
@@ -25,17 +28,18 @@ export const EXTENSION_NAME = "pi-hivemind";
 
 /**
  * Hivemind: the conversations of one agent work as a collective and present as one individual. Every conversation
- * writes what it does to one shared log, bigger work gets a workstream, and any conversation can send a message to
- * another.
+ * writes what it does to one shared log, bigger work gets a workstream, any conversation can send a message to
+ * another, and a schedule delivers instructions at a time.
  *
- * The extension has no hooks and no background work. The prompt section tells the conversations when to use the
- * tools; nothing reminds them.
+ * The extension has no hooks. Its only background work is the timers of the schedules. The prompt section tells the
+ * conversations when to use the tools; nothing reminds them.
  */
 export function createHivemindExtension(overrides: Partial<HivemindConfig> = {}) {
   const config = resolveConfig(overrides);
   return defineExtension({
     name: EXTENSION_NAME,
     tools: hivemindTools(config),
+    tasks: [ScheduleTimer],
     // The same text for every conversation, so a fork is sent the system prompt of its parent and reads its provider cache.
     sections: [section("hivemind", () => PROMPT)],
   });

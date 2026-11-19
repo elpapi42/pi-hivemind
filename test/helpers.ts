@@ -2,10 +2,12 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
 import { createRegistry, defineExtension, defineTool, Harness, MemoryStorage, type Conversation } from "@earendil-works/pi-durable";
+import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { CodemodeSandbox } from "@earendil-works/pi-codemode";
 import { createCodemodeExtension } from "@earendil-works/pi-durable/codemode";
 import { createHivemindExtension, DirectoryDoc, IndexDoc, LogPageDoc, resolveConfig, WorkstreamDoc, type DirectoryPiece, type HivemindConfig, type Index, type LogPage, type Workstream } from "../src/index.ts";
 import { appendEntry, workstreamForUpdate } from "../src/board.ts";
+import { ScheduleDoc, type Schedule } from "../src/schedules.ts";
 import { readLog, type LogQuery, type LogSource } from "../src/log.ts";
 
 export const ctx = BACKGROUND_CONTEXT;
@@ -50,8 +52,17 @@ const pause = defineTool({
   },
 });
 
-/** A harness with Hivemind and as many conversations as asked for, all on the same scripted model. */
-export async function setup(config: Partial<HivemindConfig> = {}, options: { conversations?: number; codemode?: boolean } = {}) {
+/** Where the clock of a test starts when the test moves the time itself. */
+export const START = Date.UTC(2026, 10, 18, 20, 40);
+
+/**
+ * A harness with Hivemind and as many conversations as asked for, all on the same scripted model.
+ *
+ * With `clock`, the time stands at `START` until the test moves it with `pass()`, so a schedule fires when the test
+ * says. With `file`, the harness is stored in that SQLite file, and `reopen()` closes it and opens it again, as a
+ * restart of the process does.
+ */
+export async function setup(config: Partial<HivemindConfig> = {}, options: { conversations?: number; codemode?: boolean; clock?: boolean; file?: string } = {}) {
   const models = createModels();
   const faux = fauxProvider();
   models.setProvider(faux.provider);
@@ -65,10 +76,22 @@ export async function setup(config: Partial<HivemindConfig> = {}, options: { con
   );
   const registry = createRegistry();
   registry.install(defineExtension({ name: "test-tools", tools: [spawn, pause] }));
-  // The eight declarations take about 2,900 tokens; the default budget of the section, 3,000, would leave some out.
-  if (options.codemode) registry.install(createCodemodeExtension({ sandbox: new CodemodeSandbox(), inlineBudget: 6000 }));
+  // The thirteen declarations take about 5,400 tokens; the default budget of the section, 3,000, would leave some out.
+  if (options.codemode) registry.install(createCodemodeExtension({ sandbox: new CodemodeSandbox(), inlineBudget: 8000 }));
   registry.install(createHivemindExtension(config));
-  const harness = await Harness.open(new MemoryStorage(), { models, registry }, ctx);
+  const clock = { now: START };
+  // The harness asks for a timer at each sleep. A short one makes it look at the clock again soon after the test moved it.
+  const timed = options.clock
+    ? {
+        now: () => clock.now,
+        setTimer: (callback: () => void, delayMs: number) => {
+          const timer = setTimeout(callback, Math.min(delayMs, 10));
+          return () => clearTimeout(timer);
+        },
+      }
+    : {};
+  const open = async () => Harness.open(options.file === undefined ? new MemoryStorage() : await openNodeSqliteStorage(options.file), { models, registry, ...timed }, ctx);
+  let harness = await open();
   const agent = { model: { provider: faux.provider.id, modelId: faux.provider.getModels()[0]!.id } };
   const conversations: Conversation[] = [await harness.root(ctx, { agent })];
   for (let i = 1; i < (options.conversations ?? 2); i++) {
@@ -108,5 +131,43 @@ export async function setup(config: Partial<HivemindConfig> = {}, options: { con
   const source: LogSource = { index, page, piece, workstream };
   /** Read the log as the tools do. */
   const read = (query: Partial<LogQuery> = {}) => readLog(source, resolved.scanPages, { limit: resolved.readLimit, ...query });
-  return { harness, conversations, say, call, messages, fork, index, workstream, page, piece, write, read, systems, close: () => harness.close(ctx) };
+  const schedule = async (id: number) => (await harness.snapshot(ScheduleDoc, String(id), ctx)) as Schedule | undefined;
+  /** The ids of every conversation of the harness. */
+  const ids = async () => (await harness.commit((tx) => tx.scanConversations({}, 500), ctx)).items.map((record) => Number(record.id));
+  /** Wait until `done` holds; fail when it does not within three seconds. */
+  const until = async (done: () => boolean | Promise<boolean>, what: string) => {
+    for (let waited = 0; waited < 3000; waited += 20) {
+      if (await done()) return;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    throw new Error(`Timed out waiting until ${what}`);
+  };
+  /** Let work that was started in the background, such as a firing, come to rest. */
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    await harness.waitForIdle(ctx);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    await harness.waitForIdle(ctx);
+  };
+  /** Move the clock of a test with `clock` forward, and let what became due happen. */
+  const pass = async (ms: number) => {
+    clock.now += ms;
+    await settle();
+  };
+  const t = {
+    harness, conversations, say, call, messages, fork, index, workstream, page, piece, write, read, systems, schedule, ids, until, settle, pass, clock,
+    /** A conversation by its id, on the harness as it is open now. */
+    conversation: async (id: number) => (await harness.conversation(id as Conversation["id"], ctx))!,
+    /** Close the harness and open it again on the same file. The clock may be moved in between. */
+    reopen: async (away = 0) => {
+      await harness.close(ctx);
+      clock.now += away;
+      harness = await open();
+      harness.resume();
+      t.harness = harness;
+      await settle();
+    },
+    close: () => harness.close(ctx),
+  };
+  return t;
 }

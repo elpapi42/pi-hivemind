@@ -5,10 +5,11 @@ import type { HivemindConfig } from "./config.ts";
  * What Hivemind stores, as documents of the whole harness. Pi Durable reads a document only by its exact address and
  * always whole, so no document here grows with history:
  *
- *   hivemind.index       one document: where the log ends, the next workstream id, and the open workstreams
+ *   hivemind.index       one document: where the log ends, the next ids, the open workstreams, the active schedules
  *   hivemind.log         one document per page of the log, keyed by page number
  *   hivemind.directory   one document per run of pages, keyed by piece number: what each page holds
  *   hivemind.workstream  one document per workstream, keyed by its id
+ *   hivemind.schedule    one document per schedule, keyed by its id (`schedules.ts`)
  */
 
 /** One thing a conversation did, found out, decided or was told. */
@@ -78,9 +79,12 @@ export type OpenRow = {
   involved: number[];
 };
 
+/** What the index knows about one active schedule: enough to count and to order them. */
+export type ScheduleRow = { id: number; title: string; next: number };
+
 /**
  * The index holds only what is live, so its size follows the open work, not the history. A workstream that is marked
- * done leaves it: it is read by its id, and found through the log.
+ * done leaves it: it is read by its id, and found through the log. So does a schedule that is done or cancelled.
  */
 export type Index = {
   /** Entries per log page, fixed when the log is created; 0 until then. Entry numbers depend on it. */
@@ -93,24 +97,32 @@ export type Index = {
   nextWorkstream: number;
   /** The open workstreams, by id. */
   open: Record<string, OpenRow>;
+  /** The id the next schedule gets. Every smaller id is a schedule that exists. */
+  nextSchedule: number;
+  /** The active schedules, by id. */
+  schedules: Record<string, ScheduleRow>;
+  /** The conversation that holds the timers of the schedules. Absent until the first schedule is created. */
+  holder?: number;
 };
 
 /** A base after this many deltas. Every document here is small, so a base is cheap. */
-const checkpointWhen = (_value: unknown, _ops: unknown, info: { deltasSinceBase: number }): boolean => info.deltasSinceBase >= 64;
+export const checkpointWhen = (_value: unknown, _ops: unknown, info: { deltasSinceBase: number }): boolean => info.deltasSinceBase >= 64;
 
 export const IndexDoc = defineDoc<Index>({
   kind: "hivemind.index",
-  version: 2,
+  version: 3,
   scope: "session",
-  initial: () => ({ pageSize: 0, piecePages: 0, lastPage: -1, nextWorkstream: 1, open: {} }),
-  // Version 1 held a row for every workstream, open and done, with a copy of its description, and no log.
-  migrate: (value) => {
+  initial: () => ({ pageSize: 0, piecePages: 0, lastPage: -1, nextWorkstream: 1, open: {}, nextSchedule: 1, schedules: {} }),
+  migrate: (value, fromVersion) => {
+    // Version 2 had no schedules.
+    if (fromVersion >= 2) return { ...(value as unknown as Index), nextSchedule: 1, schedules: {} };
+    // Version 1 held a row for every workstream, open and done, with a copy of its description, and no log.
     const old = value as { next?: number; rows?: Record<string, { id: number; title: string; status: string; updatedAt: number; involved: number[] }> };
     const open: Record<string, OpenRow> = {};
     for (const row of Object.values(old.rows ?? {})) {
       if (row.status === "open") open[String(row.id)] = { id: row.id, title: row.title, updatedAt: row.updatedAt, involved: [...row.involved] };
     }
-    return { pageSize: 0, piecePages: 0, lastPage: -1, nextWorkstream: old.next ?? 1, open };
+    return { pageSize: 0, piecePages: 0, lastPage: -1, nextWorkstream: old.next ?? 1, open, nextSchedule: 1, schedules: {} };
   },
   checkpointWhen,
 });

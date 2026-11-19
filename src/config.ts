@@ -16,6 +16,10 @@ export type HivemindConfig = {
   pageSize: number;
   /** Log pages one directory piece covers. Used only when the log is created; after that the index holds the value. */
   piecePages: number;
+  /** The shortest time between two firings of a recurring schedule, in minutes. A cron expression that fires more often is refused. */
+  minScheduleMinutes: number;
+  /** Most schedules that can be active at once. It stops a mistake where scheduled work keeps creating schedules. */
+  maxSchedules: number;
 };
 
 export const DEFAULT_CONFIG: HivemindConfig = {
@@ -26,6 +30,8 @@ export const DEFAULT_CONFIG: HivemindConfig = {
   workstreamEntries: 20,
   pageSize: 200,
   piecePages: 200,
+  minScheduleMinutes: 5,
+  maxSchedules: 50,
 };
 
 /**
@@ -39,6 +45,7 @@ export const LIMITS = {
   description: 4000,
   involvement: 600,
   message: 12_000,
+  instructions: 12_000,
 } as const;
 
 /**

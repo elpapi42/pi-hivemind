@@ -1,14 +1,19 @@
 import type { HivemindConfig } from "../config.ts";
+import { cancelScheduleTool } from "./cancel-schedule.ts";
+import { createScheduleTool } from "./create-schedule.ts";
+import { listSchedulesTool } from "./list-schedules.ts";
 import { listWorkstreamsTool } from "./list-workstreams.ts";
 import { openWorkstreamTool } from "./open-workstream.ts";
 import { readLogTool } from "./read-log.ts";
+import { readScheduleTool } from "./read-schedule.ts";
 import { readWorkstreamTool } from "./read-workstream.ts";
 import { sendMessageTool } from "./send-message.ts";
+import { updateScheduleTool } from "./update-schedule.ts";
 import { updateWorkstreamTool } from "./update-workstream.ts";
 import { whoamiTool } from "./whoami.ts";
 import { writeLogTool } from "./write-log.ts";
 
-/** The eight tools. With `codemodeOnly`, none is offered to the model directly: codemode scripts call them. */
+/** The thirteen tools. With `codemodeOnly`, none is offered to the model directly: codemode scripts call them. */
 export function hivemindTools(config: HivemindConfig) {
   const tools = [
     writeLogTool(config),
@@ -18,6 +23,11 @@ export function hivemindTools(config: HivemindConfig) {
     openWorkstreamTool(config),
     updateWorkstreamTool(config),
     sendMessageTool(),
+    createScheduleTool(config),
+    listSchedulesTool(),
+    readScheduleTool(),
+    updateScheduleTool(config),
+    cancelScheduleTool(config),
     whoamiTool(),
   ];
   return config.codemodeOnly ? tools.map(scripted) : tools;
