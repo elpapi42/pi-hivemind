@@ -198,3 +198,21 @@ test("the entries of a workstream are read a few at a time, newest first, from t
     await t.close();
   }
 });
+
+test("a description has no length limit: it is kept whole, and the list shows it clipped", async () => {
+  const t = await setup();
+  const [a] = t.conversations;
+  try {
+    const brief = (n: number) => `Request. Finance asked for the export.\n\nState. ${"Checked fact with its exact value. ".repeat(n)}`.trimEnd();
+    const opened = await t.call(a!, "hivemind_open_workstream", { ...EXPORT, description: brief(200) });
+    assert.match(opened, /^Opened ws-1/);
+    assert.equal((await t.workstream(1))!.description, brief(200), `${brief(200).length} characters are kept whole`);
+    const longer = brief(600);
+    assert.match(await t.call(a!, "hivemind_update_workstream", { workstream: "ws-1", description: longer }), /rewrote the description\./);
+    assert.equal((await t.workstream(1))!.description, longer, `${longer.length} characters are kept whole`);
+    const list = await t.call(a!, "hivemind_list_workstreams", {});
+    assert.ok(list.length < 2000, "the list clips each description");
+  } finally {
+    await t.close();
+  }
+});

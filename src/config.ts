@@ -42,7 +42,6 @@ export const DEFAULT_CONFIG: HivemindConfig = {
 export const LIMITS = {
   entry: 200,
   title: 120,
-  description: 4000,
   involvement: 600,
   message: 12_000,
   instructions: 12_000,

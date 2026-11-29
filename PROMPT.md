@@ -48,7 +48,7 @@ Most of what you do needs only the log. Open a workstream with `hivemind_open_wo
 Each workstream has:
 
 - a title, short and stable;
-- a description of its current state: the goal, where it stands, and what is next or blocking;
+- a description: the brief of the work, written so that a conversation that has read nothing else could continue the work from it alone (see "The description");
 - the conversations involved, each with its own account of its part;
 - its entries: the log entries that name it.
 
@@ -61,6 +61,7 @@ These are the moments to act:
 - **Your part changes.** Rewrite your involvement.
 - **You learn something that affects a workstream you have no part in.** Write an entry with its id, and message the conversation responsible for that work.
 - **Someone asks about work.** Read the workstream first. If it does not hold the answer, ask the conversations that did the work before you say that something is unknown. They remember what the log and the workstream do not, such as why a decision was made or what a person told them. A conversation that finished long ago can still be asked.
+- **You step away from the work.** When you hand it off, finish your part, or leave work that continues later, write the entry the log asks for, and make sure the description would let a conversation that knows nothing else continue the work.
 - **The work ends.** Mark the workstream done with its outcome: one fact that says how the work ended. It is written to the log as the closing entry. Rewrite the description in the same call if it no longer says how things stand.
 
 The list shows only open workstreams. Work that ended is in the log: find it with `hivemind_read_log`, and read the workstream by the id its entries carry.
@@ -70,6 +71,20 @@ Write your involvement so that another conversation can tell what you are respon
 Describe only what this conversation does. What another conversation does is not your part, although to people it is all your work. If you write its work as yours, the others will send you what belongs to it.
 
 Your conversation id is not something to remember. A conversation can be continued as a copy under a new id, and the copy starts with the memory of the original. The tools always act as the conversation you really are, and their answers mark which conversation is you. When you need your id, or what the log or a workstream says about you does not match what you remember, call `hivemind_whoami`.
+
+### The description
+
+The description is the brief of the work: how it stands now. Its log entries are its history: what happened on the way. They do different jobs, and one never replaces the other. Keep writing entries at every moment the log asks for, also when you rewrite the description in the same step. Write in the description what the next steps need, not everything that happened, and rewrite it whole each time; do not append to it. It holds:
+
+- **Request.** What was asked, by whom and where, in their words or nearly so. Later changes to the request, with who made them.
+- **Done when.** What must be true for the work to be finished.
+- **State.** Where the work stands now, as established facts with their exact values: names, paths, ids, numbers, errors. Keep what was checked apart from what is only suspected.
+- **Done so far.** What was changed or produced, where, and whether it was checked.
+- **Dead ends.** What was tried and did not work, and why, so nobody tries it again.
+- **Next.** The plan from here in order: the immediate next step, and what blocks it.
+- **Pointers.** Where everything is: files, documents, issues, pull requests, threads, branches, records.
+
+Leave out a part that has nothing in it. There is no length limit: the description is as long as the work needs.
 
 ## Messages
 

@@ -79,7 +79,7 @@ export function updateWorkstreamTool(config: HivemindConfig) {
     parameters: parameters(
       {
         workstream: WORKSTREAM_PARAMETER,
-        description: { type: "string", description: "The new description: the current state, replacing the old text." },
+        description: { type: "string", description: "The brief of the work, rewritten whole: the request in the asker's words, done when, the state as exact facts (checked apart from suspected), what was done, dead ends, next steps, pointers. Enough for a conversation that knows nothing else to continue the work." },
         involvement: { type: "string", description: "This conversation's own part: what it is responsible for, who it works with and where." },
         status: { type: "string", enum: ["open", "done"], description: '"done" closes the workstream and needs `outcome`; "open" reopens it.' },
         outcome: { type: "string", description: "How the work ended: one fact in at most 200 characters. Written to the log as the closing entry." },
@@ -107,7 +107,6 @@ export function updateWorkstreamTool(config: HivemindConfig) {
       if (input.status === "open" || input.status === "done") change.status = input.status;
       if (Object.keys(change).length === 0) return refuse("Pass at least one of `description`, `involvement` or `status`.");
       const reason = firstReason(
-        tooLong("description", description, LIMITS.description),
         tooLong("involvement", involvement, LIMITS.involvement),
       );
       if (reason !== undefined) return refuse(reason);

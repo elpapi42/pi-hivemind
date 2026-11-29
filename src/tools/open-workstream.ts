@@ -18,7 +18,7 @@ export function openWorkstreamTool(config: HivemindConfig) {
     description: TOOL_DESCRIPTIONS.openWorkstream,
     parameters: parameters({
       title: { type: "string", description: "Short and stable name of the work." },
-      description: { type: "string", description: "The current state: the goal, where it stands, what is next or blocking." },
+      description: { type: "string", description: "The brief of the work, rewritten whole: the request in the asker's words, done when, the state as exact facts (checked apart from suspected), what was done, dead ends, next steps, pointers. Enough for a conversation that knows nothing else to continue the work." },
       involvement: { type: "string", description: "This conversation's part: what it is responsible for, who it works with and where." },
     }),
     structuredOutputSchema: OPEN_WORKSTREAM_OUTPUT,
@@ -35,7 +35,6 @@ export function openWorkstreamTool(config: HivemindConfig) {
       }
       const reason = firstReason(
         tooLong("title", title, LIMITS.title),
-        tooLong("description", description, LIMITS.description),
         tooLong("involvement", involvement, LIMITS.involvement),
       );
       if (reason !== undefined) return refuse(reason);

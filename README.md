@@ -11,7 +11,7 @@ An agent that many people reach from many places runs as many conversations: one
 Hivemind gives the conversations four things, and a way of working with them:
 
 - **A log.** Every conversation writes what it does to one shared log, while it does it: a request that arrived, a decision, a promise, something it changed. Reading the log is the cheap way to know the state of the hive.
-- **Workstreams.** Work that needs more than log entries gets a workstream: a description of its current state and the conversations that have a part in it. Its history is the log entries that name it.
+- **Workstreams.** Work that needs more than log entries gets a workstream: a description that is the brief of the work, and the conversations that have a part in it. Its history is the log entries that name it.
 - **Direct messages.** Any conversation can send a message to another: to ask for a report, to change the course of its work, or to pass on what a person said.
 - **Schedules.** Any conversation can have instructions delivered at a time, once or again and again: to a conversation it names, or to a new one at each firing.
 - **An operating mindset.** A prompt section explains the environment the conversations live in. Inside, they are a collective that keeps itself aligned. Outside, they are one individual that says "I" about all of its work.
@@ -41,7 +41,7 @@ A workstream is a piece of work with an outcome that needs more than log entries
 | Part | What it is |
 | --- | --- |
 | Title | Short and stable |
-| Description | The current state: the goal, where it stands, what is next or blocking. It is rewritten when the state changes. |
+| Description | The brief of the work, written so that a conversation that has read nothing else could continue the work from it alone: the request in the asker's words, done when, the state as exact facts (checked apart from suspected), what was done, dead ends, next steps, pointers. It is rewritten whole when the state changes and when a conversation steps away from the work. It has no length limit. Writing it never replaces a log entry. |
 | Involved | Each conversation that has a part in the work, by id, with its own account of that part |
 | Status | Open or done. Marking a workstream done needs its outcome: one fact that says how the work ended. It is written to the log as the closing entry, so the end of a workstream is part of its history and not a field of its own. |
 | Entries | The log entries that name it. Any conversation can write one, also one that has no part in the work. |
@@ -53,8 +53,11 @@ ws-12 · Bulk invoice export · open
 Opened 2026-11-12 09:00 UTC by conversation 31 · changed 2026-11-14 16:40 UTC
 
 Description:
-CSV export for finance. Backend merged; the screen is in review.
-Blocked on the column list from finance.
+Request: Ana from finance, in the billing channel: "a CSV of all invoices of a month, for the accountant".
+Done when: finance downloads the month's CSV from the invoices screen and the accountant accepts it.
+State: backend merged (export query with tax id, tests pass); the screen is in review.
+Next: the full column list from finance (asked Ana), then merge the screen.
+Pointers: export query in billing/export.ts, screen review in the frontend repository.
 
 Involved:
 - conversation 31, since 2026-11-12 09:00: Plans and implements the feature.
@@ -239,7 +242,7 @@ With Headless Pi, settings are read from `<workspace>/.hpi/pi-hivemind.json`. Ev
 | `minScheduleMinutes` | 5 | The shortest time between two firings of a repeating schedule, in minutes. A cron expression that fires more often is refused. |
 | `maxSchedules` | 50 | Most schedules that can be active at once. It stops a mistake where scheduled work keeps creating schedules. |
 
-Texts have ceilings in characters: log entry 200 (up to 240 is still kept, with a warning), title 120, description 4000, involvement 600, message 12000, instructions of a schedule 12000. The outcome of a workstream is a log entry and has its ceiling. The ceiling of an entry keeps the log cheap to read. The others stop mistakes, such as a file pasted into a title.
+Texts have ceilings in characters: log entry 200 (up to 240 is still kept, with a warning), title 120, involvement 600, message 12000, instructions of a schedule 12000. A description has none: it is as long as the work needs, and the list shows only its first 280 characters. The outcome of a workstream is a log entry and has its ceiling. The ceiling of an entry keeps the log cheap to read. The others stop mistakes, such as a file pasted into a title.
 
 ## Limits of this version
 
