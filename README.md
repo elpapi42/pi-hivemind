@@ -263,7 +263,7 @@ Texts have ceilings in characters: log entry 200 (up to 240 is still kept, with 
 - **Instructions are stored as an ordinary user message,** as messages are, with the `<hivemind-schedule>` tag.
 - **The index cannot go back by itself.** The first read with this version stores the index as version 3, which adds the schedules. An earlier version of the extension then refuses to read it.
 - **The first version is not carried over.** Its index and workstream documents are read as the new ones, but the log and the closing summary each workstream kept are dropped, and its done workstreams are no longer listed.
-- Tested with Pi Durable 1.5.2 and 1.6.0.
+- Tested with Pi Durable 1.5.2, 1.6.0 and 1.8.0.
 
 ## Development
 
