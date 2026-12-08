@@ -20,10 +20,16 @@ export type HivemindConfig = {
   minScheduleMinutes: number;
   /** Most schedules that can be active at once. It stops a mistake where scheduled work keeps creating schedules. */
   maxSchedules: number;
+  /**
+   * Whether the prompt section lists the tools, with their declarations for scripts, for hosts that leave each
+   * extension to list its own tools. `false` for a host whose codemode section lists every tool itself.
+   */
+  describeTools: boolean;
 };
 
 export const DEFAULT_CONFIG: HivemindConfig = {
   codemodeOnly: false,
+  describeTools: true,
   readLimit: 100,
   scanPages: 50,
   listLimit: 30,

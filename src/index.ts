@@ -1,6 +1,7 @@
 import { defineExtension, section } from "@earendil-works/pi-durable";
 import { fileURLToPath } from "node:url";
 import { loadConfig, resolveConfig, type HivemindConfig } from "./config.ts";
+import { toolList } from "./tool-list.ts";
 import { PROMPT } from "./prompts.ts";
 import { ScheduleTimer } from "./timer.ts";
 import { hivemindTools } from "./tools/index.ts";
@@ -36,12 +37,15 @@ export const EXTENSION_NAME = "pi-hivemind";
  */
 export function createHivemindExtension(overrides: Partial<HivemindConfig> = {}) {
   const config = resolveConfig(overrides);
+  const tools = hivemindTools(config);
+  const list = config.describeTools ? toolList(tools) : undefined;
+  const text = list ? `${PROMPT}\n\n${list}` : PROMPT;
   return defineExtension({
     name: EXTENSION_NAME,
-    tools: hivemindTools(config),
+    tools,
     tasks: [ScheduleTimer],
     // The same text for every conversation, so a fork is sent the system prompt of its parent and reads its provider cache.
-    sections: [section("hivemind", () => PROMPT)],
+    sections: [section("hivemind", () => text)],
   });
 }
 
