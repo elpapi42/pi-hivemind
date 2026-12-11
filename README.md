@@ -197,7 +197,7 @@ The prompt section does not give the id either: a fork must be sent the same sys
 
 ## What the conversations are told
 
-The prompt section is [`PROMPT.md`](PROMPT.md), followed by the list of the tools unless `describeTools` is false. It is the main part of the extension, because the tools do nothing by themselves: nothing reminds a conversation. The section explains:
+The prompt section is [`PROMPT.md`](PROMPT.md). The tools are the code-mode namespace `hivemind` ("The shared log, workstreams, messages and schedules of this agent's conversations."): code mode's own section lists it in one line, and a script reads the declarations with `api("hivemind")`. With `describeTools` the section also lists the tools. It is the main part of the extension, because the tools do nothing by themselves: nothing reminds a conversation. The section explains:
 
 - **The environment.** The conversation is one of several that make up one agent, and others may be working right now.
 - **The log as a way of working.** One rule: if this conversation stopped now, another must be able to answer for it and continue from the log alone. Nine moments at which to write an entry, each with an example, and four at which to read the log.
@@ -233,7 +233,7 @@ With Headless Pi, settings are read from `<workspace>/.hpi/pi-hivemind.json`. Ev
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `codemodeOnly` | false | Offer the tools only to codemode scripts, not to the model directly. Needs the codemode extension. In a script a refusal is returned as text, so the script goes on. |
-| `describeTools` | true | Whether the prompt section lists the tools: a line for each tool the model calls, then a `ts` block declaring each tool scripts call, for hosts (such as Headless Pi's built-in codemode) that leave each extension to list its own tools. Set `false` where codemode already lists every tool. |
+| `describeTools` | false | Whether the prompt section also lists the tools: a line for each tool the model calls, then a `ts` block declaring each tool scripts call, for hosts whose code mode leaves each extension to list its own tools. Off where code mode lists the namespace and scripts use `api()`, as Pi Durable 1.9 does. |
 | `readLimit` | 100 | Entries one read of the log returns when the caller names no limit. A caller can ask for up to 500. |
 | `scanPages` | 50 | Most log pages one read of the log opens |
 | `listLimit` | 30 | Most workstreams one list answer shows |

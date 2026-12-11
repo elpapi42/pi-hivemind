@@ -27,6 +27,12 @@ export {
 /** The name conversations select the extension by. */
 export const EXTENSION_NAME = "pi-hivemind";
 
+/** The code-mode namespace of the tools: code mode's section lists it in one line, and `api("hivemind")` shows its tools. */
+export const NAMESPACE = {
+  name: "hivemind",
+  description: "The shared log, workstreams, messages and schedules of this agent's conversations.",
+};
+
 /**
  * Hivemind: the conversations of one agent work as a collective and present as one individual. Every conversation
  * writes what it does to one shared log, bigger work gets a workstream, any conversation can send a message to
@@ -42,6 +48,7 @@ export function createHivemindExtension(overrides: Partial<HivemindConfig> = {})
   const text = list ? `${PROMPT}\n\n${list}` : PROMPT;
   return defineExtension({
     name: EXTENSION_NAME,
+    namespace: NAMESPACE,
     tools,
     tasks: [ScheduleTimer],
     // The same text for every conversation, so a fork is sent the system prompt of its parent and reads its provider cache.
